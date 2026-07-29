@@ -19,7 +19,7 @@ import API                from "../services/api";
 
 // removed: Staking, Governance, AddShipment
 
-const socket = io("http://localhost:5000");
+const socket = io(process.env.REACT_APP_SOCKET_URL || "http://localhost:5000");
 
 const PAGE_META = {
   shipments: {
@@ -238,10 +238,7 @@ function Dashboard() {
       <div className={`app-main${sidebarOpen ? "" : " is-collapsed"}`}>
 
         <div className="topbar">
-          <div className="topbar-title">
-            <h1>{meta.title}</h1>
-            <p>{meta.subtitle}</p>
-          </div>
+          <div className="eyebrow">{meta.title}</div>
 
           <div className="topbar-user">
             <div className="topbar-avatar">{initials}</div>

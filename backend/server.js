@@ -21,7 +21,7 @@ const io = new Server(server, {
 cors: {
 
 
-origin: "http://localhost:3000",
+origin: process.env.CLIENT_URL || "http://localhost:3000",
 
 methods: ["GET", "POST", "PUT"]
 
@@ -34,7 +34,9 @@ methods: ["GET", "POST", "PUT"]
 MIDDLEWARES
 */
 
-app.use(cors());
+app.use(cors({
+  origin: process.env.CLIENT_URL || "http://localhost:3000"
+}));
 
 app.use(express.json());
 

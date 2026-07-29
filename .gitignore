@@ -1,1 +1,5 @@
-node_modules
+# root-level dependencies (from concurrently setup)
+/node_modules
+
+# misc
+.DS_Store

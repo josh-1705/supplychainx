@@ -1,4 +1,11 @@
 {
+  "name": "web3-supply-chain-backend",
+  "version": "1.0.0",
+  "description": "Express + MongoDB API for the SupplyChainX platform, with Ethereum smart-contract integration.",
+  "main": "server.js",
+  "engines": {
+    "node": ">=18.0.0"
+  },
   "scripts": {
     "start": "node server.js",
     "dev": "nodemon server.js"
