@@ -10,7 +10,22 @@ function ShipmentTable({
 
   // ── Row action dropdown state ─────────────────
   const [openMenuId, setOpenMenuId] = useState(null);
+  const [menuDirection, setMenuDirection] = useState("down");
   const menuRef = useRef(null);
+
+  // Opens/closes the dropdown, flipping it upward when there isn't
+  // enough room below the trigger (e.g. for rows near the bottom of
+  // the table) so the menu never renders partly off-screen.
+  function handleToggleMenu(e, id) {
+    if (openMenuId === id) {
+      setOpenMenuId(null);
+      return;
+    }
+    const rect = e.currentTarget.getBoundingClientRect();
+    const spaceBelow = window.innerHeight - rect.bottom;
+    setMenuDirection(spaceBelow < 220 ? "up" : "down");
+    setOpenMenuId(id);
+  }
 
   useEffect(() => {
     function handleClickOutside(e) {
@@ -155,7 +170,7 @@ function ShipmentTable({
                               ref={openMenuId === item._id ? menuRef : null}
                             >
                               <button
-                                onClick={() => setOpenMenuId(openMenuId === item._id ? null : item._id)}
+                                onClick={(e) => handleToggleMenu(e, item._id)}
                                 className="action-menu-trigger"
                                 aria-label="Actions"
                                 aria-expanded={openMenuId === item._id}
@@ -164,7 +179,7 @@ function ShipmentTable({
                               </button>
 
                               {openMenuId === item._id && (
-                                <div className="action-menu">
+                                <div className={`action-menu${menuDirection === "up" ? " action-menu-up" : ""}`}>
                                   <button
                                     disabled={item.status === "Delivered"}
                                     onClick={() => updateStatus(item._id, item.status)}

@@ -5,7 +5,8 @@ import {
   FaPlus,
   FaTimes,
   FaCheckCircle,
-  FaEllipsisV
+  FaEllipsisV,
+  FaExclamationTriangle
 } from "react-icons/fa";
 import API from "../services/api";
 import {
@@ -17,6 +18,12 @@ import {
   supplierRegistryAddress,
   supplierRegistryABI
 } from "../supplierRegistry";
+
+// Minimum balance we recommend a wallet holds before it's used to deploy
+// or interact with the supply contract, so gas doesn't run out mid-flow.
+// This is advisory only — it warns the Admin but never blocks the form.
+const MIN_WALLET_BALANCE_ETH = "0.01";
+const MIN_WALLET_BALANCE_WEI = ethers.parseEther(MIN_WALLET_BALANCE_ETH);
 
 function SupplierManagement() {
 
@@ -44,9 +51,31 @@ function SupplierManagement() {
   // the private key before submitting. Cleared when modal closes.
   const [generatedWallet, setGeneratedWallet] = useState(null);
 
+  // Balance check state (advisory only — never blocks submission).
+  // balanceWarnings holds zero or more human-readable warning strings
+  // shown in the Add Supplier modal.
+  const [balanceWarnings, setBalanceWarnings] = useState([]);
+  const [checkingBalances, setCheckingBalances] = useState(false);
+
   // ── Row action dropdown state ─────────────────
   const [openMenuId, setOpenMenuId] = useState(null);
+  const [menuDirection, setMenuDirection] = useState("down");
   const menuRef = useRef(null);
+
+  // Opens/closes the dropdown, and checks whether there's enough room
+  // below the trigger button before deciding which way it should open —
+  // otherwise rows near the bottom of the table render a menu that's
+  // partly hidden and forces the whole page to scroll to see it.
+  function handleToggleMenu(e, id) {
+    if (openMenuId === id) {
+      setOpenMenuId(null);
+      return;
+    }
+    const rect = e.currentTarget.getBoundingClientRect();
+    const spaceBelow = window.innerHeight - rect.bottom;
+    setMenuDirection(spaceBelow < 220 ? "up" : "down");
+    setOpenMenuId(id);
+  }
 
   useEffect(() => {
     function handleClickOutside(e) {
@@ -93,13 +122,69 @@ function SupplierManagement() {
       companyName:   "",
       walletAddress: ""
     });
+    setBalanceWarnings([]);
     setShowAddModal(true);
     generateWallet(); // dynamically create the wallet as soon as the modal opens
   }
 
   function closeAddModal() {
     setGeneratedWallet(null);
+    setBalanceWarnings([]);
     setShowAddModal(false);
+  }
+
+  // ── Check that both wallets hold enough ETH for gas ───
+  // Checks (1) the Admin's connected MetaMask wallet — it pays gas to
+  // deploy the supplier's contract — and (2) the supplier's own wallet,
+  // which is freshly generated and always starts at 0 balance, so it
+  // will need funding before the supplier can transact on their own.
+  // This is advisory only: it never blocks Add Supplier, it just warns.
+  async function checkWalletBalances(supplierWalletAddress) {
+    if (!window.ethereum) {
+      setBalanceWarnings([
+        "MetaMask isn't detected, so wallet balances couldn't be checked."
+      ]);
+      return;
+    }
+
+    setCheckingBalances(true);
+    try {
+      const provider = new ethers.BrowserProvider(window.ethereum);
+      const warnings = [];
+
+      // Admin's connected wallet (pays gas for deployment)
+      const accounts = await window.ethereum.request({ method: "eth_accounts" });
+      if (accounts && accounts.length > 0) {
+        const adminBalance = await provider.getBalance(accounts[0]);
+        if (adminBalance < MIN_WALLET_BALANCE_WEI) {
+          warnings.push(
+            `Your connected wallet has ${ethers.formatEther(adminBalance)} ETH, ` +
+            `below the recommended ${MIN_WALLET_BALANCE_ETH} ETH needed to cover ` +
+            `gas for deploying this supplier's contract.`
+          );
+        }
+      } else {
+        warnings.push("Connect MetaMask to check your wallet's balance before deploying.");
+      }
+
+      // Supplier's newly generated wallet
+      if (supplierWalletAddress) {
+        const supplierBalance = await provider.getBalance(supplierWalletAddress);
+        if (supplierBalance < MIN_WALLET_BALANCE_WEI) {
+          warnings.push(
+            `The new supplier's wallet has ${ethers.formatEther(supplierBalance)} ETH. ` +
+            `Fund it with at least ${MIN_WALLET_BALANCE_ETH} ETH so the supplier can pay ` +
+            `gas for their own transactions later.`
+          );
+        }
+      }
+
+      setBalanceWarnings(warnings);
+    } catch (error) {
+      console.log(error);
+    } finally {
+      setCheckingBalances(false);
+    }
   }
 
   // ── Generate a fresh Ethereum wallet for the supplier ──
@@ -114,6 +199,7 @@ function SupplierManagement() {
       privateKey: wallet.privateKey,
       mnemonic:   wallet.mnemonic?.phrase || ""
     });
+    checkWalletBalances(wallet.address);
     setAddForm(prev => ({
       ...prev,
       walletAddress: wallet.address
@@ -460,7 +546,15 @@ function SupplierManagement() {
         </div>
       ) : (
         <div className="table-wrap">
-          <table className="table" style={{ minWidth: "750px" }}>
+          <table className="table table-fixed">
+            <colgroup>
+              <col style={{ width: "14%" }} />
+              <col style={{ width: "16%" }} />
+              <col style={{ width: "30%" }} />
+              <col style={{ width: "13%" }} />
+              <col style={{ width: "12%" }} />
+              <col style={{ width: "15%" }} />
+            </colgroup>
             <thead>
               <tr>
                 <th>Name</th>
@@ -475,10 +569,10 @@ function SupplierManagement() {
             <tbody>
               {suppliers.map((supplier) => (
                 <tr key={supplier._id}>
-                  <td><strong>{supplier.name}</strong></td>
-                  <td>{supplier.companyName}</td>
+                  <td><strong className="cell-truncate">{supplier.name}</strong></td>
+                  <td className="cell-truncate">{supplier.companyName}</td>
 
-                  <td className="mono" style={{ fontSize: "12px", wordBreak: "break-all", maxWidth: "160px" }}>
+                  <td className="mono" style={{ fontSize: "12px", wordBreak: "break-all" }}>
                     {supplier.walletAddress}
                   </td>
 
@@ -505,7 +599,7 @@ function SupplierManagement() {
                       ref={openMenuId === supplier._id ? menuRef : null}
                     >
                       <button
-                        onClick={() => setOpenMenuId(openMenuId === supplier._id ? null : supplier._id)}
+                        onClick={(e) => handleToggleMenu(e, supplier._id)}
                         className="action-menu-trigger"
                         aria-label="Actions"
                         aria-expanded={openMenuId === supplier._id}
@@ -514,7 +608,7 @@ function SupplierManagement() {
                       </button>
 
                       {openMenuId === supplier._id && (
-                        <div className="action-menu action-menu-scroll">
+                        <div className={`action-menu action-menu-scroll${menuDirection === "up" ? " action-menu-up" : ""}`}>
 
                           {/* Verify — only shown when not yet verified */}
                           {!supplier.verifiedSupplier && (
@@ -667,6 +761,23 @@ function SupplierManagement() {
                   placeholder="Company name"
                 />
               </div>
+
+              {checkingBalances && (
+                <div className="callout callout-info" style={{ marginBottom: 16 }}>
+                  Checking wallet balances…
+                </div>
+              )}
+
+              {!checkingBalances && balanceWarnings.length > 0 && (
+                <div className="callout callout-warning" style={{ flexDirection: "column", marginBottom: 16 }}>
+                  {balanceWarnings.map((msg, i) => (
+                    <div key={i} style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
+                      <FaExclamationTriangle style={{ marginTop: 2, flexShrink: 0 }} />
+                      <span>{msg}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
 
               <div className="modal-actions">
                 <button

@@ -184,11 +184,17 @@ The backend isn't running, or `REACT_APP_API_URL` (if you set one)
 doesn't match where the backend is actually listening. Confirm the
 backend terminal shows `Server running on 5000` (or your chosen port).
 
-**MetaMask errors during "Verify Supplier" / shipment creation**
+**`Contract deployment failed: insufficient funds for intrinsic transaction cost`**
+This means the MetaMask account you're connected with has **zero Sepolia test ETH** — it has nothing to pay gas with, so the transaction can't even be submitted. This is expected the first time anyone (including new team members) tries to add/verify a supplier or create a shipment on a fresh MetaMask account. Fix:
+1. Open MetaMask, copy your wallet address
+2. Go to a Sepolia faucet (e.g. [sepoliafaucet.com](https://sepoliafaucet.com/) or [www.alchemy.com/faucets/ethereum-sepolia](https://www.alchemy.com/faucets/ethereum-sepolia)) and request free test ETH to that address
+3. Wait ~30 seconds to a couple of minutes for it to arrive, then retry the action
+
+**MetaMask errors during "Verify Supplier" / shipment creation (other than the above)**
 - Make sure MetaMask is switched to the **Sepolia** test network — the
   app will prompt you to switch automatically, but you must approve it.
 - The connected MetaMask account needs Sepolia test ETH to pay gas —
-  get some free from a Sepolia faucet.
+  see the faucet fix above.
 
 **CORS errors in the browser console**
 `CLIENT_URL` in `backend/.env` must match the URL the frontend is

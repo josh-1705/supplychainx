@@ -733,13 +733,17 @@ textarea.input {
 }
 
 /* ── Tables ───────────────────────────────────────────────── */
-.table-wrap { overflow-x: auto; border-radius: var(--radius-lg); }
+.table-wrap { border-radius: var(--radius-lg); }
 
 .table {
   width: 100%;
   border-collapse: collapse;
   font-size: 14px;
 }
+
+/* Locks column widths to the colgroup so text wraps within its own
+   cell instead of pushing the table wider than its container. */
+.table-fixed { table-layout: fixed; }
 
 .table thead th {
   position: sticky;
@@ -753,7 +757,6 @@ textarea.input {
   text-transform: uppercase;
   padding: 14px 18px;
   border-bottom: 1px solid var(--color-slate-200);
-  white-space: nowrap;
 }
 
 .table tbody td {
@@ -761,6 +764,16 @@ textarea.input {
   color: var(--color-slate-800);
   border-bottom: 1px solid var(--color-slate-100);
   vertical-align: middle;
+  overflow-wrap: break-word;
+}
+
+/* Keeps short text fields (Name, Company) from wrapping awkwardly on
+   long values while still respecting the fixed column width. */
+.cell-truncate {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .table tbody tr {
@@ -1159,7 +1172,7 @@ textarea.input {
 
 .action-menu {
   position: absolute;
-  right: 0;
+  left: 0;
   top: calc(100% + 6px);
   background: var(--bg-surface);
   border: 1px solid var(--color-slate-200);
@@ -1176,6 +1189,13 @@ textarea.input {
   gap: 6px;
   max-height: 160px;
   overflow-y: auto;
+}
+
+/* Opens the dropdown upward instead of downward, for rows near the
+   bottom of the viewport where there isn't room below the trigger. */
+.action-menu-up {
+  top: auto;
+  bottom: calc(100% + 6px);
 }
 
 /* ── Utility ──────────────────────────────────────────────── */
