@@ -1,5 +1,5 @@
 export const supplierRegistryAddress =
-"0x9f0c96BBDeb0f871a6F59fEc2eE9cf8e6A5A14C7";
+"0x70398D1218228B47A41436C5feb7BA11c4484145";
 
 export const supplierRegistryABI = [
   {

@@ -26,8 +26,14 @@ const UserSchema = new mongoose.Schema({
   isActive: {
     type: Boolean,
     default: true
-  }
+  },
 
+  // True once the backend has successfully granted this wallet on-chain
+  // admin status via the SupplierRegistry contract (Admin accounts only).
+  onChainAdminSynced: {
+    type: Boolean,
+    default: false
+  }
 
 });
 
@@ -35,5 +41,3 @@ module.exports = mongoose.model(
   "User",
   UserSchema
 );
-
-

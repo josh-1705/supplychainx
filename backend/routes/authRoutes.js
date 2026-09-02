@@ -5,6 +5,7 @@ const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 
 const User = require("../models/User");
+const { grantOnChainAdmin } = require("../services/registryService");
 
 /*
   REGISTER
@@ -19,7 +20,8 @@ router.post("/register", async (req, res) => {
       companyName,
       walletAddress,
     } = req.body;
-     const ALLOWED_ROLES = ["Admin", "Supplier"];
+
+    const ALLOWED_ROLES = ["Admin", "Supplier"];
     if (!ALLOWED_ROLES.includes(role)) {
       return res.status(400).json({
         message: "Role must be Admin or Supplier",
@@ -38,21 +40,32 @@ router.post("/register", async (req, res) => {
 
     const supplierContract = "";
 
-const user = new User({
-  name,
-  email,
-  password: hashedPassword,
-  role,
-  companyName: companyName || "",
-  walletAddress: walletAddress || "",
-  supplierContract,
-  verifiedSupplier: false,
-});
+    // If this is an Admin registering with a connected wallet, grant that
+    // wallet on-chain admin status automatically so they can verify
+    // suppliers immediately — no manual setup by anyone, ever.
+    let onChainAdminSynced = false;
+    if (role === "Admin" && walletAddress) {
+      const result = await grantOnChainAdmin(walletAddress);
+      onChainAdminSynced = result.success;
+    }
+
+    const user = new User({
+      name,
+      email,
+      password: hashedPassword,
+      role,
+      companyName: companyName || "",
+      walletAddress: walletAddress || "",
+      supplierContract,
+      verifiedSupplier: false,
+      onChainAdminSynced,
+    });
 
     await user.save();
 
     res.status(201).json({
       message: "User Registered Successfully",
+      onChainAdminSynced,
     });
   } catch (error) {
     console.error(error);
@@ -103,14 +116,14 @@ router.post("/login", async (req, res) => {
     );
 
     res.json({
-  token,
-  role: user.role,
-  name: user.name,
-  companyName: user.companyName,
-  walletAddress: user.walletAddress,
-  supplierContract: user.supplierContract,
-  verifiedSupplier: user.verifiedSupplier,
-});
+      token,
+      role: user.role,
+      name: user.name,
+      companyName: user.companyName,
+      walletAddress: user.walletAddress,
+      supplierContract: user.supplierContract,
+      verifiedSupplier: user.verifiedSupplier,
+    });
   } catch (error) {
     console.error(error);
 
