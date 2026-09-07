@@ -1,10 +1,19 @@
 // backend/contracts/supplierRegistryConfig.js
 //
 // Server-side copy of the SupplierRegistry contract address + ABI.
-// Keep this in sync with frontend/src/supplierRegistry.js — same
-// contract, same ABI, used from two different places (browser + server).
+// The address is read from an environment variable rather than
+// hardcoded, so it can be changed per environment (dev/staging/prod)
+// without touching code. Keep this ABI in sync with
+// frontend/src/supplierRegistry.js — same contract, used from two
+// places (browser + server).
 
-const supplierRegistryAddress = "0x70398D1218228B47A41436C5feb7BA11c4484145";
+const supplierRegistryAddress = process.env.SUPPLIER_REGISTRY_ADDRESS;
+
+if (!supplierRegistryAddress) {
+  throw new Error(
+    "SUPPLIER_REGISTRY_ADDRESS is not set in backend/.env — see .env.example"
+  );
+}
 
 const supplierRegistryABI = [
   {
