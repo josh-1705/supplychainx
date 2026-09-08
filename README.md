@@ -54,8 +54,8 @@ web3-supply-chain/
 │   │   └── supplierRegistry.js   # Address + ABI for the SupplierRegistry contract
 │   ├── .env.example           # Template — copy to .env and fill in
 │   └── package.json
-│
-├── package.json               # Root-level scripts to run both servers together
+|── contracts                 #SupplierRegistry.sol
+├── package.json              # Root-level scripts to run both servers together
 └── README.md                  # You are here
 ```
 
